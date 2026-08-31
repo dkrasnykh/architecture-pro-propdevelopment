@@ -1,8 +1,41 @@
-# front-end может отвечать back-end-api
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-frontend-to-backend
+  name: default-deny-all
+  namespace: propdevelopment
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: propdevelopment
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-front-end-to-back-end-api
   namespace: propdevelopment
 spec:
   podSelector:
@@ -10,6 +43,7 @@ spec:
       role: back-end-api
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - podSelector:
@@ -17,13 +51,20 @@ spec:
               role: front-end
       ports:
         - protocol: TCP
-          port: 81
+          port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: front-end
+      ports:
+        - protocol: TCP
+          port: 80
 ---
-# back-end-api может отвечать front-end
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-backend-to-frontend
+  name: allow-back-end-api-to-front-end
   namespace: propdevelopment
 spec:
   podSelector:
@@ -31,6 +72,7 @@ spec:
       role: front-end
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - podSelector:
@@ -38,13 +80,20 @@ spec:
               role: back-end-api
       ports:
         - protocol: TCP
-          port: 81
+          port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: back-end-api
+      ports:
+        - protocol: TCP
+          port: 80
 ---
-# admin-front-end может отвечать admin-back-end-api
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-admin-frontend-to-admin-backend
+  name: allow-admin-front-end-to-admin-back-end-api
   namespace: propdevelopment
 spec:
   podSelector:
@@ -52,6 +101,7 @@ spec:
       role: admin-back-end-api
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - podSelector:
@@ -59,13 +109,20 @@ spec:
               role: admin-front-end
       ports:
         - protocol: TCP
-          port: 81
+          port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: admin-front-end
+      ports:
+        - protocol: TCP
+          port: 80
 ---
-# admin-back-end-api может отвечать admin-front-end
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-admin-backend-to-admin-frontend
+  name: allow-admin-back-end-api-to-admin-front-end
   namespace: propdevelopment
 spec:
   podSelector:
@@ -73,6 +130,7 @@ spec:
       role: admin-front-end
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - podSelector:
@@ -80,4 +138,12 @@ spec:
               role: admin-back-end-api
       ports:
         - protocol: TCP
-          port: 81
+          port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: admin-back-end-api
+      ports:
+        - protocol: TCP
+          port: 80
