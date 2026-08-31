@@ -1,0 +1,29 @@
+1. Запустить minikube
+```
+cp ./audit-policy.yaml \
+   ~/.minikube/files/etc/ssl/certs/audit-policy.yaml
+
+minikube start \
+  --driver=docker \
+  --extra-config=apiserver.audit-policy-file=/etc/ssl/certs/audit-policy.yaml \
+  --extra-config=apiserver.audit-log-path=-
+```
+2. Создать namespace
+```
+kubectl apply -f 01-create-namespace.yaml
+```
+3. Проверить PodSecurity Admission
+```
+cd verify
+bash verify-admission.sh
+```
+Результат:<br>
+все insecure-manifests отклонены;<br>
+все secure-manifests применены.<br>
+
+4. validate-security
+После установки в кластере Gatekeeper выполнить -
+```
+./verify/validate-security.sh
+```
+Применится ConstraintTemplates, Constraints, запустить verify-admission.sh
